@@ -13,7 +13,7 @@
 :root{--bg:#F3F5F7;--ink:#17232E;--mute:#66737F;--line:#DCE2E7;--accent:#1F3A4D}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.4 ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))}
-main{max-width:640px;margin:0 auto;padding:12px}
+main{max-width:720px;margin:0 auto;padding:12px}
 button,input{font:inherit;color:inherit}
 button{border:0;border-radius:10px;padding:9px 14px;background:var(--accent);color:#fff;cursor:pointer}
 button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
@@ -34,6 +34,14 @@ input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10
 .ev small{display:block;color:var(--mute)}
 .ev .t{min-width:88px;color:var(--mute);font-variant-numeric:tabular-nums}
 .empty{color:var(--mute);font-size:14px;margin:4px 0}
+.grid{display:grid;grid-template-columns:42px repeat(4,minmax(0,1fr));column-gap:4px;margin-top:4px}
+.gh{font-size:13px;font-weight:700;text-align:center;padding:6px 2px;border-bottom:4px solid var(--c);overflow-wrap:anywhere}
+.gd{font-size:12px;line-height:1.2;color:var(--mute);padding:8px 2px;border-top:1px solid var(--line)}
+.gd.today{color:var(--accent);font-weight:700}
+.gc{min-height:56px;border-top:1px solid var(--line);padding:3px 0;cursor:pointer}
+.gc.today,.gd.today{background:#E6EDF2}
+.ge{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:0;border-left:4px solid var(--c);border-radius:6px;padding:3px 5px;margin:0 0 3px;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+.ge b{display:block;font-weight:600;color:var(--mute);font-size:11px}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:16px}
 nav button.on{color:var(--accent);font-weight:700}
@@ -95,7 +103,7 @@ const addDays = (d,n) => {const x=new Date(d.getFullYear(),d.getMonth(),d.getDat
 const monday = d => addDays(d, -((d.getDay()+6)%7));
 const hm = t => t ? t.slice(0,5) : '';
 
-let weekStart = monday(new Date()), events = [], items = [], hidden = new Set(), tab = 'cal', channel = null;
+let weekStart = monday(new Date()), events = [], items = [], hidden = new Set(), tab = 'cal', view = 'grid', channel = null;
 
 /* ---------- kirjautuminen ---------- */
 function showLogin(){
@@ -137,16 +145,18 @@ async function loadEvents(){
   if(error){toast('Tapahtumien haku epäonnistui: '+error.message);return}
   events=data; if(tab==='cal') renderCal();
 }
-function renderCal(){
-  const end=addDays(weekStart,6), today=ymd(new Date());
-  const range=weekStart.getDate()+'.'+(weekStart.getMonth()+1)+'. – '+end.getDate()+'.'+(end.getMonth()+1)+'.'+end.getFullYear();
-  const nav=h('div',{class:'bar'},
-    h('button',{class:'ghost',ariaLabel:'Edellinen viikko',onclick:()=>{weekStart=addDays(weekStart,-7);loadEvents()}},'‹'),
-    h('h1',{},range),
-    h('button',{class:'ghost',ariaLabel:'Seuraava viikko',onclick:()=>{weekStart=addDays(weekStart,7);loadEvents()}},'›'));
-  const chips=h('div',{class:'chips'},
-    PEOPLE.map(p=>h('button',{class:'chip'+(hidden.has(p.id)?' off':''),style:'--c:'+p.color,onclick:()=>{hidden.has(p.id)?hidden.delete(p.id):hidden.add(p.id);renderCal()}},h('span',{class:'dot',style:'--c:'+p.color}),p.name)),
-    h('button',{class:'chip',onclick:()=>{weekStart=monday(new Date());loadEvents()}},'Tänään'));
+function gridView(today){
+  const g=h('div',{class:'grid'},h('div'),PEOPLE.map(p=>h('div',{class:'gh',style:'--c:'+p.color},p.name)));
+  for(let i=0;i<7;i++){
+    const d=addDays(weekStart,i), key=ymd(d), t=key===today?' today':'';
+    g.append(h('div',{class:'gd'+t},d.toLocaleDateString('fi-FI',{weekday:'short'}),h('br'),d.getDate()+'.'+(d.getMonth()+1)+'.'));
+    PEOPLE.forEach(p=>g.append(h('div',{class:'gc'+t,onclick:()=>openForm(null,{day:key,person:p.id})},
+      events.filter(e=>e.day===key&&e.person===p.id).map(e=>h('button',{class:'ge',style:'--c:'+p.color,onclick:ev=>{ev.stopPropagation();openForm(e)}},
+        h('b',{},e.start_time?hm(e.start_time):'koko pv'),e.title)))));
+  }
+  return g;
+}
+function listView(today){
   const days=[];
   for(let i=0;i<7;i++){
     const d=addDays(weekStart,i), key=ymd(d);
@@ -157,16 +167,29 @@ function renderCal(){
         h('span',{class:'t'},e.start_time?hm(e.start_time)+(e.end_time?'–'+hm(e.end_time):''):'koko päivä'),
         h('span',{},e.title,h('small',{},pname(e.person)+(e.note?' · '+e.note:''))))):h('p',{class:'empty'},'Ei merkintöjä')));
   }
-  $('#app').replaceChildren(nav,chips,...days,h('p',{style:'margin-top:32px;text-align:center'},h('button',{class:'ghost',onclick:()=>db.auth.signOut().then(showLogin)},'Kirjaudu ulos')));
+  return days;
+}
+function renderCal(){
+  const end=addDays(weekStart,6), today=ymd(new Date());
+  const range=weekStart.getDate()+'.'+(weekStart.getMonth()+1)+'. – '+end.getDate()+'.'+(end.getMonth()+1)+'.'+end.getFullYear();
+  const nav=h('div',{class:'bar'},
+    h('button',{class:'ghost',ariaLabel:'Edellinen viikko',onclick:()=>{weekStart=addDays(weekStart,-7);loadEvents()}},'‹'),
+    h('h1',{},range),
+    h('button',{class:'ghost',ariaLabel:'Seuraava viikko',onclick:()=>{weekStart=addDays(weekStart,7);loadEvents()}},'›'));
+  const chips=h('div',{class:'chips'},
+    view==='list'?PEOPLE.map(p=>h('button',{class:'chip'+(hidden.has(p.id)?' off':''),style:'--c:'+p.color,onclick:()=>{hidden.has(p.id)?hidden.delete(p.id):hidden.add(p.id);renderCal()}},h('span',{class:'dot',style:'--c:'+p.color}),p.name)):[],
+    h('button',{class:'chip',onclick:()=>{weekStart=monday(new Date());loadEvents()}},'Tänään'),
+    h('button',{class:'chip',onclick:()=>{view=view==='grid'?'list':'grid';renderCal()}},view==='grid'?'Lista':'Viikkonäkymä'));
+  $('#app').replaceChildren(nav,chips,...(view==='grid'?[gridView(today)]:listView(today)),h('p',{style:'margin-top:32px;text-align:center'},h('button',{class:'ghost',onclick:()=>db.auth.signOut().then(showLogin)},'Kirjaudu ulos')));
 }
 
 /* ---------- tapahtumalomake ---------- */
 let editing=null, chosen=PEOPLE[0].id;
-function openForm(ev){
-  editing=ev||null; chosen=ev?ev.person:chosen;
+function openForm(ev,pre){
+  editing=ev||null; chosen=ev?ev.person:(pre?pre.person:chosen);
   $('#dt').textContent=ev?'Muokkaa tapahtumaa':'Uusi tapahtuma';
   $('#f-title').value=ev?ev.title:'';
-  $('#f-day').value=ev?ev.day:ymd(weekStart<=new Date()&&new Date()<=addDays(weekStart,6)?new Date():weekStart);
+  $('#f-day').value=ev?ev.day:(pre?pre.day:ymd(weekStart<=new Date()&&new Date()<=addDays(weekStart,6)?new Date():weekStart));
   $('#f-start').value=ev?hm(ev.start_time):''; $('#f-end').value=ev?hm(ev.end_time):'';
   $('#f-note').value=ev?.note||'';
   $('#f-del').style.display=ev?'':'none';
