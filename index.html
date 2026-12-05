@@ -8,59 +8,73 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Perhe">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <title>Perhekalenteri</title>
 <style>
-:root{--bg:#F3F5F7;--ink:#17232E;--mute:#66737F;--line:#DCE2E7;--accent:#1F3A4D}
+:root{--bg:#E8F1EF;--ink:#17232E;--mute:#5E7480;--line:#CFE0DC;--accent:#1F3A4D;--sun:#FFF1C9}
 *{box-sizing:border-box}
-body{margin:0;font:16px/1.4 ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))}
+body{margin:0;font:16px/1.4 Nunito,ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:500;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
 main{max-width:720px;margin:0 auto;padding:12px}
 button,input{font:inherit;color:inherit}
-button{border:0;border-radius:10px;padding:9px 14px;background:var(--accent);color:#fff;cursor:pointer}
+button{border:0;border-radius:12px;padding:9px 14px;background:var(--accent);color:#fff;cursor:pointer;font-weight:700}
 button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
 button.danger{background:#fff;color:#B3261E;border:1px solid #E8B9B5}
-input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;margin:4px 0}
+input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;margin:4px 0}
+input[type=checkbox]{accent-color:var(--accent)}
 :focus-visible{outline:3px solid #7FB2D9;outline-offset:2px}
+.top{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
+.top h1{margin:0;font-size:22px;line-height:1.1;font-weight:800}
+.wk{font-size:13px;color:var(--mute);font-weight:700}
 .bar{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:8px}
-.bar h1{font-size:18px;margin:0;flex:1;text-align:center}
+.bar h1{font-size:17px;margin:0;flex:1;text-align:center;font-weight:800}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);cursor:pointer}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);cursor:pointer;font-weight:700}
 .chip.off{opacity:.4}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
 .day{margin-top:16px}
-.day h3{margin:0 0 4px;font-size:15px;color:var(--mute);font-weight:600;text-transform:none}
+.day h3{margin:0 0 4px;font-size:15px;color:var(--mute);font-weight:800}
 .day.today h3{color:var(--accent)}
 .day.today h3::after{content:" · tänään"}
-.ev{display:flex;gap:10px;width:100%;text-align:left;background:#fff;color:var(--ink);border:0;border-left:6px solid var(--c);border-radius:10px;padding:10px 12px;margin:6px 0}
-.ev small{display:block;color:var(--mute)}
-.ev .t{min-width:88px;color:var(--mute);font-variant-numeric:tabular-nums}
+.ev{display:flex;gap:10px;width:100%;text-align:left;background:color-mix(in srgb,var(--c) 16%,#fff);color:var(--ink);border:0;border-left:6px solid var(--c);border-radius:12px;padding:10px 12px;margin:6px 0;font-weight:700}
+.ev small{display:block;color:var(--mute);font-weight:500}
+.ev .t{min-width:88px;color:color-mix(in srgb,var(--c) 70%,#000);font-variant-numeric:tabular-nums}
 .empty{color:var(--mute);font-size:14px;margin:4px 0}
-.grid{display:grid;grid-template-columns:42px repeat(4,minmax(0,1fr));column-gap:4px;margin-top:4px}
-.gh{font-size:13px;font-weight:700;text-align:center;padding:6px 2px;border-bottom:4px solid var(--c);overflow-wrap:anywhere}
-.gd{font-size:12px;line-height:1.2;color:var(--mute);padding:8px 2px;border-top:1px solid var(--line)}
-.gd.today{color:var(--accent);font-weight:700}
-.gc{min-height:56px;border-top:1px solid var(--line);padding:3px 0;cursor:pointer}
-.gc.today,.gd.today{background:#E6EDF2}
-.ge{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:0;border-left:4px solid var(--c);border-radius:6px;padding:3px 5px;margin:0 0 3px;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
-.ge b{display:block;font-weight:600;color:var(--mute);font-size:11px}
+.grid{display:grid;grid-template-columns:44px repeat(4,minmax(0,1fr));gap:4px;margin-top:4px}
+.gh{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;font-weight:800;padding-bottom:6px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-size:17px;font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.gd{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--mute);line-height:1.1;border-radius:12px}
+.gd b{font-size:18px;color:var(--ink);font-weight:800}
+.gd.today{background:var(--accent);color:#CFE3EE}
+.gd.today b{color:#fff}
+.gc{min-height:60px;padding:3px;border-radius:12px;background:rgba(255,255,255,.65);cursor:pointer}
+.gc.today{background:var(--sun)}
+.ge{display:block;width:100%;text-align:left;background:color-mix(in srgb,var(--c) 18%,#fff);color:var(--ink);border:0;border-left:4px solid var(--c);border-radius:8px;padding:3px 5px;margin:0 0 3px;font-size:12px;line-height:1.25;font-weight:700;overflow-wrap:anywhere}
+.ge b{display:block;font-weight:800;color:color-mix(in srgb,var(--c) 70%,#000);font-size:11px}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:16px}
-nav button.on{color:var(--accent);font-weight:700}
-.fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;font-size:30px;padding:0;box-shadow:0 4px 12px rgba(0,0,0,.25)}
-dialog{border:0;border-radius:16px;padding:16px;width:min(92vw,440px)}
+nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:12px 8px;font-size:14px}
+nav button span{display:block;font-size:20px;line-height:1.1}
+nav button.on{color:var(--accent);font-weight:800}
+.fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;font-size:32px;padding:0;background:#FFB703;color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.25)}
+dialog{border:0;border-radius:20px;padding:16px;width:min(92vw,440px)}
 dialog::backdrop{background:rgba(0,0,0,.4)}
 .row{display:flex;gap:8px;align-items:end}.row>*{flex:1}
-label{font-size:13px;color:var(--mute);display:block}
-.item{display:flex;align-items:center;gap:10px;background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0}
+label{font-size:13px;color:var(--mute);display:block;font-weight:700}
+.item{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:10px 12px;margin:6px 0;font-weight:700}
 .item input{width:22px;height:22px;margin:0}
-.item.done span{text-decoration:line-through;color:var(--mute)}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:130px;max-width:90vw;background:#17232E;color:#fff;padding:10px 16px;border-radius:10px;display:none}
+.item.done span{text-decoration:line-through;color:var(--mute);font-weight:500}
+.login{text-align:center;padding-top:8vh}
+.login h1{font-size:28px;margin:12px 0 2px;font-weight:800}
+.login p{margin:0 0 16px;color:var(--mute)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:140px;max-width:90vw;background:#17232E;color:#fff;padding:10px 16px;border-radius:12px;display:none}
 @media (prefers-reduced-motion:no-preference){dialog[open]{animation:pop .15s ease-out}@keyframes pop{from{transform:scale(.96);opacity:0}}}
 </style></head>
 <body>
 <main id="app"></main>
 <div id="toast" role="status"></div>
 <dialog id="dlg"><form id="evf">
-  <h2 id="dt" style="margin:0 0 8px;font-size:18px"></h2>
+  <h2 id="dt" style="margin:0 0 8px;font-size:19px"></h2>
   <input id="f-title" required placeholder="Mitä tapahtuu?">
   <label>Päivä<input id="f-day" type="date" required></label>
   <div class="row"><label>Alkaa<input id="f-start" type="time"></label><label>Päättyy<input id="f-end" type="time"></label></div>
@@ -102,6 +116,8 @@ const ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
 const addDays = (d,n) => {const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x};
 const monday = d => addDays(d, -((d.getDay()+6)%7));
 const hm = t => t ? t.slice(0,5) : '';
+const isoWeek = d => {const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));return Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/864e5+1)/7)};
+const logo = s => h('span',{style:'display:inline-flex',innerHTML:'<svg width="'+s+'" height="'+s+'" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1F3A4D"/>'+PEOPLE.map((p,i)=>'<circle cx="'+(11+(i%2)*10)+'" cy="'+(11+Math.floor(i/2)*10)+'" r="4" fill="'+p.color+'"/>').join('')+'</svg>'});
 
 let weekStart = monday(new Date()), events = [], items = [], hidden = new Set(), tab = 'cal', view = 'grid', channel = null;
 
@@ -110,11 +126,11 @@ function showLogin(){
   if(channel){db.removeChannel(channel);channel=null}
   const email=h('input',{type:'email',placeholder:'Sähköposti',autocomplete:'username',required:true});
   const pw=h('input',{type:'password',placeholder:'Salasana',autocomplete:'current-password',required:true});
-  const f=h('form',{onsubmit:async e=>{
+  const f=h('form',{class:'login',onsubmit:async e=>{
     e.preventDefault();
     const {error}=await db.auth.signInWithPassword({email:email.value.trim(),password:pw.value});
     if(error) toast('Kirjautuminen epäonnistui: '+error.message); else start();
-  }},h('h1',{style:'font-size:24px'},'Perhekalenteri'),email,pw,h('button',{style:'width:100%;margin-top:8px'},'Kirjaudu sisään'));
+  }},logo(64),h('h1',{},'Perhekalenteri'),h('p',{},'Perheen yhteinen viikko'),email,pw,h('button',{style:'width:100%;margin-top:8px'},'Kirjaudu sisään'));
   $('#app').replaceChildren(f);
   document.querySelector('nav')?.remove(); document.querySelector('.fab')?.remove();
 }
@@ -122,8 +138,8 @@ function showLogin(){
 async function start(){
   document.querySelector('nav')?.remove();
   document.body.append(h('nav',{},
-    h('button',{id:'tab-cal',onclick:()=>setTab('cal')},'Kalenteri'),
-    h('button',{id:'tab-shop',onclick:()=>setTab('shop')},'Kauppalista')));
+    h('button',{id:'tab-cal',onclick:()=>setTab('cal')},h('span',{},'📅'),'Kalenteri'),
+    h('button',{id:'tab-shop',onclick:()=>setTab('shop')},h('span',{},'🛒'),'Kauppalista')));
   channel = db.channel('perhe')
     .on('postgres_changes',{event:'*',schema:'public',table:'events'},loadEvents)
     .on('postgres_changes',{event:'*',schema:'public',table:'shopping'},loadItems)
@@ -146,10 +162,10 @@ async function loadEvents(){
   events=data; if(tab==='cal') renderCal();
 }
 function gridView(today){
-  const g=h('div',{class:'grid'},h('div'),PEOPLE.map(p=>h('div',{class:'gh',style:'--c:'+p.color},p.name)));
+  const g=h('div',{class:'grid'},h('div'),PEOPLE.map(p=>h('div',{class:'gh',style:'--c:'+p.color},h('span',{class:'av'},p.name[0]),p.name)));
   for(let i=0;i<7;i++){
     const d=addDays(weekStart,i), key=ymd(d), t=key===today?' today':'';
-    g.append(h('div',{class:'gd'+t},d.toLocaleDateString('fi-FI',{weekday:'short'}),h('br'),d.getDate()+'.'+(d.getMonth()+1)+'.'));
+    g.append(h('div',{class:'gd'+t},d.toLocaleDateString('fi-FI',{weekday:'short'}),h('b',{},String(d.getDate()))));
     PEOPLE.forEach(p=>g.append(h('div',{class:'gc'+t,onclick:()=>openForm(null,{day:key,person:p.id})},
       events.filter(e=>e.day===key&&e.person===p.id).map(e=>h('button',{class:'ge',style:'--c:'+p.color,onclick:ev=>{ev.stopPropagation();openForm(e)}},
         h('b',{},e.start_time?hm(e.start_time):'koko pv'),e.title)))));
@@ -172,6 +188,7 @@ function listView(today){
 function renderCal(){
   const end=addDays(weekStart,6), today=ymd(new Date());
   const range=weekStart.getDate()+'.'+(weekStart.getMonth()+1)+'. – '+end.getDate()+'.'+(end.getMonth()+1)+'.'+end.getFullYear();
+  const top=h('div',{class:'top'},logo(36),h('div',{},h('h1',{},'Perhekalenteri'),h('span',{class:'wk'},'Viikko '+isoWeek(weekStart))));
   const nav=h('div',{class:'bar'},
     h('button',{class:'ghost',ariaLabel:'Edellinen viikko',onclick:()=>{weekStart=addDays(weekStart,-7);loadEvents()}},'‹'),
     h('h1',{},range),
@@ -180,7 +197,7 @@ function renderCal(){
     view==='list'?PEOPLE.map(p=>h('button',{class:'chip'+(hidden.has(p.id)?' off':''),style:'--c:'+p.color,onclick:()=>{hidden.has(p.id)?hidden.delete(p.id):hidden.add(p.id);renderCal()}},h('span',{class:'dot',style:'--c:'+p.color}),p.name)):[],
     h('button',{class:'chip',onclick:()=>{weekStart=monday(new Date());loadEvents()}},'Tänään'),
     h('button',{class:'chip',onclick:()=>{view=view==='grid'?'list':'grid';renderCal()}},view==='grid'?'Lista':'Viikkonäkymä'));
-  $('#app').replaceChildren(nav,chips,...(view==='grid'?[gridView(today)]:listView(today)),h('p',{style:'margin-top:32px;text-align:center'},h('button',{class:'ghost',onclick:()=>db.auth.signOut().then(showLogin)},'Kirjaudu ulos')));
+  $('#app').replaceChildren(top,nav,chips,...(view==='grid'?[gridView(today)]:listView(today)),h('p',{style:'margin-top:32px;text-align:center'},h('button',{class:'ghost',onclick:()=>db.auth.signOut().then(showLogin)},'Kirjaudu ulos')));
 }
 
 /* ---------- tapahtumalomake ---------- */
@@ -230,7 +247,7 @@ function renderShop(){
     h('input',{type:'checkbox',checked:i.done,onchange:async ev=>{const {error}=await db.from('shopping').update({done:ev.target.checked}).eq('id',i.id);if(error)toast('Päivitys epäonnistui: '+error.message);loadItems()}}),
     h('span',{},i.item))):[h('p',{class:'empty'},'Lista on tyhjä. Lisää ensimmäinen tuote yllä.')];
   const clear=items.some(i=>i.done)?h('button',{class:'ghost',style:'margin-top:12px',onclick:async()=>{const {error}=await db.from('shopping').delete().eq('done',true);if(error)toast('Poisto epäonnistui: '+error.message);loadItems()}},'Poista ostetut'):'';
-  $('#app').replaceChildren(h('h1',{style:'font-size:20px'},'Kauppalista'),add,...list,clear);
+  $('#app').replaceChildren(h('h1',{style:'font-size:22px;font-weight:800'},'🛒 Kauppalista'),add,...list,clear);
 }
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
