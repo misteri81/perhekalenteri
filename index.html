@@ -51,7 +51,7 @@ input[type=checkbox]{accent-color:var(--accent)}
 .gc{min-height:60px;padding:3px;border-radius:12px;background:rgba(255,255,255,.65);cursor:pointer}
 .gc.today{background:var(--sun)}
 .ge{display:block;width:100%;text-align:left;background:color-mix(in srgb,var(--c) 18%,#fff);color:var(--ink);border:0;border-left:4px solid var(--c);border-radius:8px;padding:3px 5px;margin:0 0 3px;font-size:12px;line-height:1.25;font-weight:700;overflow-wrap:anywhere}
-.ge b{display:block;font-weight:800;color:color-mix(in srgb,var(--c) 70%,#000);font-size:11px}
+.ge b{display:block;font-weight:800;color:color-mix(in srgb,var(--c) 70%,#000);font-size:11px;font-variant-numeric:tabular-nums}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:12px 8px;font-size:14px}
 nav button span{display:block;font-size:20px;line-height:1.1}
@@ -116,6 +116,9 @@ const ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
 const addDays = (d,n) => {const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x};
 const monday = d => addDays(d, -((d.getDay()+6)%7));
 const hm = t => t ? t.slice(0,5) : '';
+// lyhyt aika viikkonäkymään: 09:00 -> 9, 14:30 -> 14.30
+const ft = t => {if(!t)return '';const [a,b]=t.split(':');return String(parseInt(a,10))+(b==='00'?'':'.'+b)};
+const timeShort = e => e.start_time ? ft(e.start_time)+(e.end_time?'–'+ft(e.end_time):'') : 'koko pv';
 const isoWeek = d => {const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));return Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/864e5+1)/7)};
 const logo = s => h('span',{style:'display:inline-flex',innerHTML:'<svg width="'+s+'" height="'+s+'" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1F3A4D"/>'+PEOPLE.map((p,i)=>'<circle cx="'+(11+(i%2)*10)+'" cy="'+(11+Math.floor(i/2)*10)+'" r="4" fill="'+p.color+'"/>').join('')+'</svg>'});
 
@@ -168,7 +171,7 @@ function gridView(today){
     g.append(h('div',{class:'gd'+t},d.toLocaleDateString('fi-FI',{weekday:'short'}),h('b',{},String(d.getDate()))));
     PEOPLE.forEach(p=>g.append(h('div',{class:'gc'+t,onclick:()=>openForm(null,{day:key,person:p.id})},
       events.filter(e=>e.day===key&&e.person===p.id).map(e=>h('button',{class:'ge',style:'--c:'+p.color,onclick:ev=>{ev.stopPropagation();openForm(e)}},
-        h('b',{},e.start_time?hm(e.start_time):'koko pv'),e.title)))));
+        h('b',{},timeShort(e)),e.title)))));
   }
   return g;
 }
@@ -251,6 +254,7 @@ function renderShop(){
 }
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.querySelector('nav')){loadEvents();loadItems()}});
 db.auth.getSession().then(({data})=>data.session?start():showLogin());
 </script>
 </body></html>
