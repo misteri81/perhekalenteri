@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="fi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1F3A4D">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Perhe">
+<title>Perhekalenteri</title>
+<style>
+:root{--bg:#F3F5F7;--ink:#17232E;--mute:#66737F;--line:#DCE2E7;--accent:#1F3A4D}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))}
+main{max-width:640px;margin:0 auto;padding:12px}
+button,input{font:inherit;color:inherit}
+button{border:0;border-radius:10px;padding:9px 14px;background:var(--accent);color:#fff;cursor:pointer}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button.danger{background:#fff;color:#B3261E;border:1px solid #E8B9B5}
+input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;margin:4px 0}
+:focus-visible{outline:3px solid #7FB2D9;outline-offset:2px}
+.bar{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:8px}
+.bar h1{font-size:18px;margin:0;flex:1;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);cursor:pointer}
+.chip.off{opacity:.4}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.day{margin-top:16px}
+.day h3{margin:0 0 4px;font-size:15px;color:var(--mute);font-weight:600;text-transform:none}
+.day.today h3{color:var(--accent)}
+.day.today h3::after{content:" · tänään"}
+.ev{display:flex;gap:10px;width:100%;text-align:left;background:#fff;color:var(--ink);border:0;border-left:6px solid var(--c);border-radius:10px;padding:10px 12px;margin:6px 0}
+.ev small{display:block;color:var(--mute)}
+.ev .t{min-width:88px;color:var(--mute);font-variant-numeric:tabular-nums}
+.empty{color:var(--mute);font-size:14px;margin:4px 0}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:16px}
+nav button.on{color:var(--accent);font-weight:700}
+.fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;font-size:30px;padding:0;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+dialog{border:0;border-radius:16px;padding:16px;width:min(92vw,440px)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+.row{display:flex;gap:8px;align-items:end}.row>*{flex:1}
+label{font-size:13px;color:var(--mute);display:block}
+.item{display:flex;align-items:center;gap:10px;background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0}
+.item input{width:22px;height:22px;margin:0}
+.item.done span{text-decoration:line-through;color:var(--mute)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:130px;background:#17232E;color:#fff;padding:10px 16px;border-radius:10px;display:none}
+@media (prefers-reduced-motion:no-preference){dialog[open]{animation:pop .15s ease-out}@keyframes pop{from{transform:scale(.96);opacity:0}}}
+</style></head>
+<body>
+<main id="app"></main>
+<div id="toast" role="status"></div>
+<dialog id="dlg"><form id="evf">
+  <h2 id="dt" style="margin:0 0 8px;font-size:18px"></h2>
+  <input id="f-title" required placeholder="Mitä tapahtuu?">
+  <label>Päivä<input id="f-day" type="date" required></label>
+  <div class="row"><label>Alkaa<input id="f-start" type="time"></label><label>Päättyy<input id="f-end" type="time"></label></div>
+  <div id="f-people" class="chips"></div>
+  <input id="f-note" placeholder="Lisätieto (valinnainen)">
+  <div class="row" style="margin-top:12px"><button type="button" class="danger" id="f-del">Poista</button><button type="button" class="ghost" id="f-cancel">Peruuta</button><button>Tallenna</button></div>
+</form></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ====== MUOKKAA TÄTÄ ======
+const SUPABASE_URL = https://kfebrioawlyczqbpuvin.supabase.co;
+const SUPABASE_KEY = sb_publishable_T2XFYldxzu8R2nar8K_15g_aXYm1Md8;
+const PEOPLE = [
+  {id:'a1', name:'Noora', color:'#0F7B6C'},
+  {id:'a2', name:'Rike', color:'#3558C8'},
+  {id:'l1', name:'Aku',    color:'#D18A00'},
+  {id:'l2', name:'Roope',    color:'#B8336A'},
+];
+// ==========================
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = s => document.querySelector(s);
+const pcol = id => (PEOPLE.find(p=>p.id===id)||{color:'#888'}).color;
+const pname = id => (PEOPLE.find(p=>p.id===id)||{name:'?'}).name;
+function h(tag, props={}, ...kids){
+  const e = document.createElement(tag);
+  for(const [k,v] of Object.entries(props)){
+    if(k==='class') e.className=v;
+    else if(k==='style') e.style.cssText=v;
+    else if(k.startsWith('on')) e.addEventListener(k.slice(2),v);
+    else e[k]=v;
+  }
+  for(const c of kids.flat()) if(c!=null) e.append(c);
+  return e;
+}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3000)}
+const ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addDays = (d,n) => {const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x};
+const monday = d => addDays(d, -((d.getDay()+6)%7));
+const hm = t => t ? t.slice(0,5) : '';
+
+let weekStart = monday(new Date()), events = [], items = [], hidden = new Set(), tab = 'cal', channel = null;
+
+/* ---------- kirjautuminen ---------- */
+function showLogin(){
+  if(channel){db.removeChannel(channel);channel=null}
+  const email=h('input',{type:'email',placeholder:'Sähköposti',autocomplete:'username',required:true});
+  const pw=h('input',{type:'password',placeholder:'Salasana',autocomplete:'current-password',required:true});
+  const f=h('form',{onsubmit:async e=>{
+    e.preventDefault();
+    const {error}=await db.auth.signInWithPassword({email:email.value.trim(),password:pw.value});
+    if(error) toast('Kirjautuminen epäonnistui: tarkista sähköposti ja salasana'); else start();
+  }},h('h1',{style:'font-size:24px'},'Perhekalenteri'),email,pw,h('button',{style:'width:100%;margin-top:8px'},'Kirjaudu sisään'));
+  $('#app').replaceChildren(f);
+  document.querySelector('nav')?.remove(); document.querySelector('.fab')?.remove();
+}
+
+async function start(){
+  document.querySelector('nav')?.remove();
+  document.body.append(h('nav',{},
+    h('button',{id:'tab-cal',onclick:()=>setTab('cal')},'Kalenteri'),
+    h('button',{id:'tab-shop',onclick:()=>setTab('shop')},'Kauppalista')));
+  channel = db.channel('perhe')
+    .on('postgres_changes',{event:'*',schema:'public',table:'events'},loadEvents)
+    .on('postgres_changes',{event:'*',schema:'public',table:'shopping'},loadItems)
+    .subscribe();
+  await Promise.all([loadEvents(),loadItems()]);
+  setTab(tab);
+}
+function setTab(t){
+  tab=t;
+  $('#tab-cal').className=t==='cal'?'on':'';
+  $('#tab-shop').className=t==='shop'?'on':'';
+  document.querySelector('.fab')?.remove();
+  if(t==='cal'){document.body.append(h('button',{class:'fab',ariaLabel:'Lisää tapahtuma',onclick:()=>openForm()},'+'));renderCal()} else renderShop();
+}
+
+/* ---------- kalenteri ---------- */
+async function loadEvents(){
+  const {data,error}=await db.from('events').select('*').gte('day',ymd(weekStart)).lte('day',ymd(addDays(weekStart,6))).order('start_time',{nullsFirst:true});
+  if(error){toast('Tapahtumien haku epäonnistui');return}
+  events=data; if(tab==='cal') renderCal();
+}
+function renderCal(){
+  const end=addDays(weekStart,6), today=ymd(new Date());
+  const range=weekStart.getDate()+'.'+(weekStart.getMonth()+1)+'. – '+end.getDate()+'.'+(end.getMonth()+1)+'.'+end.getFullYear();
+  const nav=h('div',{class:'bar'},
+    h('button',{class:'ghost',ariaLabel:'Edellinen viikko',onclick:()=>{weekStart=addDays(weekStart,-7);loadEvents()}},'‹'),
+    h('h1',{},range),
+    h('button',{class:'ghost',ariaLabel:'Seuraava viikko',onclick:()=>{weekStart=addDays(weekStart,7);loadEvents()}},'›'));
+  const chips=h('div',{class:'chips'},
+    PEOPLE.map(p=>h('button',{class:'chip'+(hidden.has(p.id)?' off':''),style:'--c:'+p.color,onclick:()=>{hidden.has(p.id)?hidden.delete(p.id):hidden.add(p.id);renderCal()}},h('span',{class:'dot',style:'--c:'+p.color}),p.name)),
+    h('button',{class:'chip',onclick:()=>{weekStart=monday(new Date());loadEvents()}},'Tänään'));
+  const days=[];
+  for(let i=0;i<7;i++){
+    const d=addDays(weekStart,i), key=ymd(d);
+    const list=events.filter(e=>e.day===key&&!hidden.has(e.person));
+    days.push(h('section',{class:'day'+(key===today?' today':'')},
+      h('h3',{},d.toLocaleDateString('fi-FI',{weekday:'long',day:'numeric',month:'numeric'})),
+      list.length?list.map(e=>h('button',{class:'ev',style:'--c:'+pcol(e.person),onclick:()=>openForm(e)},
+        h('span',{class:'t'},e.start_time?hm(e.start_time)+(e.end_time?'–'+hm(e.end_time):''):'koko päivä'),
+        h('span',{},e.title,h('small',{},pname(e.person)+(e.note?' · '+e.note:''))))):h('p',{class:'empty'},'Ei merkintöjä')));
+  }
+  $('#app').replaceChildren(nav,chips,...days,h('p',{style:'margin-top:32px;text-align:center'},h('button',{class:'ghost',onclick:()=>db.auth.signOut().then(showLogin)},'Kirjaudu ulos')));
+}
+
+/* ---------- tapahtumalomake ---------- */
+let editing=null, chosen=PEOPLE[0].id;
+function openForm(ev){
+  editing=ev||null; chosen=ev?ev.person:chosen;
+  $('#dt').textContent=ev?'Muokkaa tapahtumaa':'Uusi tapahtuma';
+  $('#f-title').value=ev?ev.title:'';
+  $('#f-day').value=ev?ev.day:ymd(weekStart<=new Date()&&new Date()<=addDays(weekStart,6)?new Date():weekStart);
+  $('#f-start').value=ev?hm(ev.start_time):''; $('#f-end').value=ev?hm(ev.end_time):'';
+  $('#f-note').value=ev?.note||'';
+  $('#f-del').style.display=ev?'':'none';
+  const box=$('#f-people'); box.replaceChildren(...PEOPLE.map(p=>h('button',{type:'button',class:'chip'+(p.id===chosen?'':' off'),onclick:()=>{chosen=p.id;[...box.children].forEach((c,i)=>c.classList.toggle('off',PEOPLE[i].id!==chosen))}},h('span',{class:'dot',style:'--c:'+p.color}),p.name)));
+  $('#dlg').showModal();
+}
+$('#f-cancel').onclick=()=>$('#dlg').close();
+$('#f-del').onclick=async()=>{
+  if(!editing||!confirm('Poistetaanko tapahtuma?'))return;
+  const {error}=await db.from('events').delete().eq('id',editing.id);
+  error?toast('Poisto epäonnistui'):($('#dlg').close(),loadEvents());
+};
+$('#evf').onsubmit=async e=>{
+  e.preventDefault();
+  const row={title:$('#f-title').value.trim(),day:$('#f-day').value,start_time:$('#f-start').value||null,end_time:$('#f-end').value||null,person:chosen,note:$('#f-note').value.trim()||null};
+  const q=editing?db.from('events').update(row).eq('id',editing.id):db.from('events').insert(row);
+  const {error}=await q;
+  if(error){toast('Tallennus epäonnistui');return}
+  $('#dlg').close();
+  weekStart=monday(new Date(row.day+'T12:00')); loadEvents();
+};
+
+/* ---------- kauppalista ---------- */
+async function loadItems(){
+  const {data,error}=await db.from('shopping').select('*').order('created_at');
+  if(error){toast('Listan haku epäonnistui');return}
+  items=data; if(tab==='shop') renderShop();
+}
+function renderShop(){
+  const inp=h('input',{placeholder:'Lisää tuote, esim. maitoa',required:true,autocomplete:'off'});
+  const add=h('form',{class:'row',onsubmit:async e=>{
+    e.preventDefault(); const v=inp.value.trim(); if(!v)return;
+    const {error}=await db.from('shopping').insert({item:v});
+    if(error)toast('Lisäys epäonnistui'); else {inp.value='';loadItems()}
+  }},inp,h('button',{style:'flex:0 0 auto'},'Lisää'));
+  const sorted=[...items].sort((a,b)=>a.done-b.done);
+  const list=sorted.length?sorted.map(i=>h('label',{class:'item'+(i.done?' done':''),style:'color:var(--ink);font-size:16px'},
+    h('input',{type:'checkbox',checked:i.done,onchange:async ev=>{await db.from('shopping').update({done:ev.target.checked}).eq('id',i.id);loadItems()}}),
+    h('span',{},i.item))):[h('p',{class:'empty'},'Lista on tyhjä. Lisää ensimmäinen tuote yllä.')];
+  const clear=items.some(i=>i.done)?h('button',{class:'ghost',style:'margin-top:12px',onclick:async()=>{await db.from('shopping').delete().eq('done',true);loadItems()}},'Poista ostetut'):null;
+  $('#app').replaceChildren(h('h1',{style:'font-size:20px'},'Kauppalista'),add,...list,clear);
+}
+
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+db.auth.getSession().then(({data})=>data.session?start():showLogin());
+</script>
+</body></html>
