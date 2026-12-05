@@ -45,7 +45,7 @@ label{font-size:13px;color:var(--mute);display:block}
 .item{display:flex;align-items:center;gap:10px;background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0}
 .item input{width:22px;height:22px;margin:0}
 .item.done span{text-decoration:line-through;color:var(--mute)}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:130px;background:#17232E;color:#fff;padding:10px 16px;border-radius:10px;display:none}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:130px;max-width:90vw;background:#17232E;color:#fff;padding:10px 16px;border-radius:10px;display:none}
 @media (prefers-reduced-motion:no-preference){dialog[open]{animation:pop .15s ease-out}@keyframes pop{from{transform:scale(.96);opacity:0}}}
 </style></head>
 <body>
@@ -68,9 +68,9 @@ const SUPABASE_URL = 'https://kfebrioawlyczqbpuvin.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_T2XFYldxzu8R2nar8K_15g_aXYm1Md8';
 const PEOPLE = [
   {id:'a1', name:'Noora', color:'#0F7B6C'},
-  {id:'a2', name:'Rike', color:'#3558C8'},
-  {id:'l1', name:'Aku',    color:'#D18A00'},
-  {id:'l2', name:'Roope',    color:'#B8336A'},
+  {id:'a2', name:'Rike',  color:'#3558C8'},
+  {id:'l1', name:'Aku',   color:'#D18A00'},
+  {id:'l2', name:'Roope', color:'#B8336A'},
 ];
 // ==========================
 
@@ -89,7 +89,7 @@ function h(tag, props={}, ...kids){
   for(const c of kids.flat()) if(c!=null) e.append(c);
   return e;
 }
-function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3000)}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',10000)}
 const ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addDays = (d,n) => {const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x};
 const monday = d => addDays(d, -((d.getDay()+6)%7));
@@ -105,7 +105,7 @@ function showLogin(){
   const f=h('form',{onsubmit:async e=>{
     e.preventDefault();
     const {error}=await db.auth.signInWithPassword({email:email.value.trim(),password:pw.value});
-    if(error) toast('Kirjautuminen epäonnistui: tarkista sähköposti ja salasana'); else start();
+    if(error) toast('Kirjautuminen epäonnistui: '+error.message); else start();
   }},h('h1',{style:'font-size:24px'},'Perhekalenteri'),email,pw,h('button',{style:'width:100%;margin-top:8px'},'Kirjaudu sisään'));
   $('#app').replaceChildren(f);
   document.querySelector('nav')?.remove(); document.querySelector('.fab')?.remove();
@@ -134,7 +134,7 @@ function setTab(t){
 /* ---------- kalenteri ---------- */
 async function loadEvents(){
   const {data,error}=await db.from('events').select('*').gte('day',ymd(weekStart)).lte('day',ymd(addDays(weekStart,6))).order('start_time',{nullsFirst:true});
-  if(error){toast('Tapahtumien haku epäonnistui');return}
+  if(error){toast('Tapahtumien haku epäonnistui: '+error.message);return}
   events=data; if(tab==='cal') renderCal();
 }
 function renderCal(){
@@ -177,14 +177,14 @@ $('#f-cancel').onclick=()=>$('#dlg').close();
 $('#f-del').onclick=async()=>{
   if(!editing||!confirm('Poistetaanko tapahtuma?'))return;
   const {error}=await db.from('events').delete().eq('id',editing.id);
-  error?toast('Poisto epäonnistui'):($('#dlg').close(),loadEvents());
+  error?toast('Poisto epäonnistui: '+error.message):($('#dlg').close(),loadEvents());
 };
 $('#evf').onsubmit=async e=>{
   e.preventDefault();
   const row={title:$('#f-title').value.trim(),day:$('#f-day').value,start_time:$('#f-start').value||null,end_time:$('#f-end').value||null,person:chosen,note:$('#f-note').value.trim()||null};
   const q=editing?db.from('events').update(row).eq('id',editing.id):db.from('events').insert(row);
   const {error}=await q;
-  if(error){toast('Tallennus epäonnistui');return}
+  if(error){toast('Tallennus epäonnistui: '+error.message);return}
   $('#dlg').close();
   weekStart=monday(new Date(row.day+'T12:00')); loadEvents();
 };
@@ -192,7 +192,7 @@ $('#evf').onsubmit=async e=>{
 /* ---------- kauppalista ---------- */
 async function loadItems(){
   const {data,error}=await db.from('shopping').select('*').order('created_at');
-  if(error){toast('Listan haku epäonnistui');return}
+  if(error){toast('Listan haku epäonnistui: '+error.message);return}
   items=data; if(tab==='shop') renderShop();
 }
 function renderShop(){
@@ -200,13 +200,13 @@ function renderShop(){
   const add=h('form',{class:'row',onsubmit:async e=>{
     e.preventDefault(); const v=inp.value.trim(); if(!v)return;
     const {error}=await db.from('shopping').insert({item:v});
-    if(error)toast('Lisäys epäonnistui'); else {inp.value='';loadItems()}
+    if(error)toast('Lisäys epäonnistui: '+error.message); else {inp.value='';loadItems()}
   }},inp,h('button',{style:'flex:0 0 auto'},'Lisää'));
   const sorted=[...items].sort((a,b)=>a.done-b.done);
   const list=sorted.length?sorted.map(i=>h('label',{class:'item'+(i.done?' done':''),style:'color:var(--ink);font-size:16px'},
-    h('input',{type:'checkbox',checked:i.done,onchange:async ev=>{await db.from('shopping').update({done:ev.target.checked}).eq('id',i.id);loadItems()}}),
+    h('input',{type:'checkbox',checked:i.done,onchange:async ev=>{const {error}=await db.from('shopping').update({done:ev.target.checked}).eq('id',i.id);if(error)toast('Päivitys epäonnistui: '+error.message);loadItems()}}),
     h('span',{},i.item))):[h('p',{class:'empty'},'Lista on tyhjä. Lisää ensimmäinen tuote yllä.')];
-  const clear=items.some(i=>i.done)?h('button',{class:'ghost',style:'margin-top:12px',onclick:async()=>{await db.from('shopping').delete().eq('done',true);loadItems()}},'Poista ostetut'):null;
+  const clear=items.some(i=>i.done)?h('button',{class:'ghost',style:'margin-top:12px',onclick:async()=>{const {error}=await db.from('shopping').delete().eq('done',true);if(error)toast('Poisto epäonnistui: '+error.message);loadItems()}},'Poista ostetut'):'';
   $('#app').replaceChildren(h('h1',{style:'font-size:20px'},'Kauppalista'),add,...list,clear);
 }
 
